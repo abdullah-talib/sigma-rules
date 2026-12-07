@@ -1,0 +1,64 @@
+title: Zeek Connection Attempt Not Answered
+id: c1a088ea-4d5d-46cf-8f41-ee62a3b1d239
+name: zeek_conn_unanswered_attempt
+status: experimental
+description: |
+    Base rule for the port scan correlation below. Matches TCP connection attempts that
+    were never established (Zeek conn_state S0 = no reply, REJ = rejected,
+    RSTOS0 / RSTOSH / SH = half-open or reset before handshake completed).
+    On its own this is noisy, so it is only used as input for the correlation rule.
+references:
+    - https://docs.zeek.org/en/master/scripts/base/protocols/conn/main.zeek.html
+author: Abdullah Bin Talib
+date: 2026-12-08
+tags:
+    - attack.discovery
+    - attack.t1046
+logsource:
+    product: zeek
+    service: conn
+detection:
+    selection:
+        proto: tcp
+        conn_state:
+            - S0
+            - REJ
+            - RSTOS0
+            - RSTOSH
+            - SH
+    condition: selection
+falsepositives:
+    - Misconfigured clients retrying a closed port
+level: informational
+---
+title: Port Scan From Single Source (Many Ports in 10 Seconds)
+id: 4a0914e2-ae68-428a-b9df-6682cd440f99
+status: experimental
+description: |
+    Detects a single source host making unanswered connection attempts to 8 or more
+    different destination ports within 10 seconds, which indicates port scanning
+    (including SYN and other stealth scans). Thresholds match the PORT_SCAN_DETECTED
+    logic in NetGuard Pro; tune them to your network.
+references:
+    - https://github.com/abdullah-talib/netguard-pro
+    - https://attack.mitre.org/techniques/T1046/
+author: Abdullah Bin Talib
+date: 2026-12-08
+tags:
+    - attack.discovery
+    - attack.t1046
+correlation:
+    type: value_count
+    rules:
+        - zeek_conn_unanswered_attempt
+    group-by:
+        - id.orig_h
+        - id.resp_h
+    timespan: 10s
+    condition:
+        field: id.resp_p
+        gte: 8
+falsepositives:
+    - Authorised vulnerability scanners (Greenbone/OpenVAS, Nessus); exclude their IPs
+    - Network monitoring systems
+level: high
