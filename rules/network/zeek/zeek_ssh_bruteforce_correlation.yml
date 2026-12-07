@@ -1,0 +1,53 @@
+title: Zeek SSH Authentication Failure
+id: 5844d767-a1a5-4cd3-bf3f-c924384cdc6b
+name: zeek_ssh_auth_failure
+status: experimental
+description: |
+    Base rule for the SSH brute force correlation below. Matches SSH sessions where
+    Zeek's heuristic determined that authentication did not succeed.
+references:
+    - https://docs.zeek.org/en/master/scripts/base/protocols/ssh/main.zeek.html
+author: Abdullah Bin Talib
+date: 2026-12-08
+tags:
+    - attack.credential-access
+    - attack.t1110
+logsource:
+    product: zeek
+    service: ssh
+detection:
+    selection:
+        auth_success: false
+    condition: selection
+falsepositives:
+    - Users mistyping their password
+level: informational
+---
+title: SSH Brute Force From Single Source
+id: a4e8b713-e0a0-4428-b460-7cf0e3906e97
+status: experimental
+description: |
+    Detects 5 or more failed SSH authentication sessions from the same source to the
+    same server within 5 minutes. Port of the BRUTE_FORCE detection in NetGuard Pro.
+references:
+    - https://github.com/abdullah-talib/netguard-pro
+    - https://attack.mitre.org/techniques/T1110/
+author: Abdullah Bin Talib
+date: 2026-12-08
+tags:
+    - attack.credential-access
+    - attack.t1110
+correlation:
+    type: event_count
+    rules:
+        - zeek_ssh_auth_failure
+    group-by:
+        - id.orig_h
+        - id.resp_h
+    timespan: 5m
+    condition:
+        gte: 5
+falsepositives:
+    - Automation (Ansible, backup jobs) using expired credentials
+    - Zeek may misjudge auth_success on some SSH implementations
+level: high
