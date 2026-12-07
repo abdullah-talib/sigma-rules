@@ -1,0 +1,30 @@
+name: Validate Sigma rules
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install sigma-cli and backends
+        run: pip install sigma-cli pySigma-backend-splunk pySigma-backend-elasticsearch
+
+      - name: Check rule syntax and best practices
+        run: sigma check --fail-on-issues rules/
+
+      - name: Convert to Splunk SPL
+        run: sigma convert -t splunk --without-pipeline rules/
+
+      - name: Convert to Elastic ES|QL
+        run: sigma convert -t esql --without-pipeline rules/
